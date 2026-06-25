@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Gorilla Horror Lab</title>
+    <!-- Core VR Graphics Engine Link -->
+    <script src="https://aframe.io"></script>
+    <script>
+      // GORILLA TAG MOVEMENT PHYSICS ENGINE
+      AFRAME.registerComponent('gorilla-locomotion', {
+        init: function () {
+          this.playerEl = document.querySelector('#player');
+          this.prevPosition = new THREE.Vector3();
+          this.currentVelocity = new THREE.Vector3();
+          this.controllerReady = false;
+          
+          this.el.addEventListener('controllerconnected', () => {
+            this.controllerReady = true;
+          });
+        },
+        tick: function (time, timeDelta) {
+          if (!this.controllerReady || !timeDelta) return;
+
+          // 1. Calculate the real-world speed of your physical hand swing
+          let currentPosition = this.el.object3D.position;
+          this.currentVelocity.subVectors(currentPosition, this.prevPosition).divideScalar(timeDelta / 1000);
+          this.prevPosition.copy(currentPosition);
+
+          // 2. Detect ground collision
+          let worldPos = new THREE.Vector3();
+          this.el.object3D.getWorldPosition(worldPos);
+          
+          if (worldPos.y <= 0.5) {
+            // If pushing down or sliding aggressively, launch player in opposite direction
+            if (this.currentVelocity.y < -0.1 || Math.abs(this.currentVelocity.z) > 0.1) {
+              this.playerEl.object3D.position.x -= this.currentVelocity.x * 0.016;
+              this.playerEl.object3D.position.y -= this.currentVelocity.y * 0.014; // Push Upward
+              this.playerEl.object3D.position.z -= this.currentVelocity.z * 0.016; // Push Forward
+            }
+          }
+        }
+      });
+
+      // PHYSICS GRAVITY SYSTEM
+      AFRAME.registerComponent('world-gravity', {
+        tick: function (time, timeDelta) {
+          if (!timeDelta) return;
+          let pos = this.el.object3D.position;
+          if (pos.y > 0) {
+            pos.y -= 0.0098 * (timeDelta / 16); // Gravity pull down
+          } else {
+            pos.y = 0; // Solid contact with carpet floor
+          }
+        }
+      });
+    </script>
+  </head>
+  <body>
+    
+    <!-- Setup the Room Scene -->
+    <a-scene embedded>
+      
+      <!-- 1. THE ROOM ARCHITECTURE -->
+      <!-- White Roof / Ceiling -->
+      <a-plane position="0 6 0" rotation="90 0 0" width="30" height="30" color="#FFFFFF"></a-plane>
+      
+      <!-- Brown Carpet Floor -->
+      <a-plane position="0 0 0" rotation="-90 0 0" width="30" height="30" color="#4A3B32"></a-plane>
+      
+      <!-- Grey Walls surrounding the player -->
+      <a-box position="0 3 -15" width="30" height="6" depth="0.5" color="#555555"></a-box>
+      <a-box position="0 3 15" width="30" height="6" depth="0.5" color="#555555"></a-box>
+      <a-box position="-15 3 0" width="0.5" height="6" depth="30" color="#555555"></a-box>
+      <a-box position="15 3 0" width="0.5" height="6" depth="30" color="#555555"></a-box>
+
+      <!-- Ambient Lighting so everything looks clear -->
+      <a-light type="ambient" color="#FFFFFF" intensity="0.8"></a-light>
+      <a-light type="directional" color="#FFFFFF" intensity="0.4" position="-1 4 1"></a-light>
+
+      <!-- 2. THE PLAYER SYSTEM -->
+      
+        <!-- Main Head Camera (Allows Chromebook mouse-look and Headset movement) -->
+        <a-camera id="head" look-controls position="0 1.5 0"></a-camera>
+        
+        <!-- Left Controller Tracking + Slapping Physics Component -->
+        
+          <a-sphere radius="0.1" color="#E63946"></a-sphere>
+        
+        
+        <!-- Right Controller Tracking + Slapping Physics Component -->
+        
+          <a-sphere radius="0.1" color="#E63946"></a-sphere>
+        
+      
+
+      <!-- 3. THE GORILLA MODEL ENTITY PLACEHOLDER -->
+      
+        <!-- Gorilla Torso -->
+        <a-box position="0 1 0" width="1.2" height="1.2" depth="1" color="#2B2B2B"></a-box>
+        <!-- Gorilla Head -->
+        <a-box position="0 1.8 0.2" width="0.7" height="0.7" depth="0.7" color="#1A1A1A"></a-box>
+        <!-- Long Gorilla Arms -->
+        <a-box position="-0.8 0.8 0.3" width="0.3" height="1.4" depth="0.3" color="#2B2B2B" rotation="0 0 15"></a-box>
+        <a-box position="0.8 0.8 0.3" width="0.3" height="1.4" depth="0.3" color="#2B2B2B" rotation="0 0 -15"></a-box>
+      
+
+    </a-scene>
+    
+  </body>
+</html>
